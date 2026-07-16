@@ -1,0 +1,712 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Camera Access Module | Webcam Integration</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #0a0a2a, #1a1a3a);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .camera-container {
+            background: rgba(0, 0, 0, 0.8);
+            border-radius: 20px;
+            padding: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+            max-width: 800px;
+            width: 100%;
+        }
+
+        .camera-header {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        .camera-header h1 {
+            color: #00d4ff;
+            font-size: 1.8rem;
+            margin-bottom: 10px;
+            text-shadow: 0 0 10px rgba(0, 212, 255, 0.5);
+        }
+
+        .camera-header p {
+            color: #aaa;
+            font-size: 0.9rem;
+        }
+
+        .video-wrapper {
+            position: relative;
+            background: #000;
+            border-radius: 15px;
+            overflow: hidden;
+            aspect-ratio: 16 / 9;
+            border: 3px solid #00d4ff;
+            box-shadow: 0 0 30px rgba(0, 212, 255, 0.3);
+        }
+
+        #videoElement {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            transform: scaleX(-1);
+        }
+
+        .overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.5);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            transition: opacity 0.3s;
+            pointer-events: none;
+        }
+
+        .overlay.hidden {
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        .status-message {
+            background: rgba(0, 0, 0, 0.9);
+            padding: 15px 25px;
+            border-radius: 10px;
+            text-align: center;
+            color: white;
+            border-left: 4px solid #ff4444;
+        }
+
+        .status-message.success {
+            border-left-color: #44ff44;
+        }
+
+        .status-message.info {
+            border-left-color: #00d4ff;
+        }
+
+        .controls {
+            margin-top: 20px;
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        button {
+            padding: 12px 24px;
+            font-size: 1rem;
+            font-weight: bold;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #00d4ff, #0099cc);
+            color: white;
+            box-shadow: 0 4px 15px rgba(0, 212, 255, 0.3);
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(0, 212, 255, 0.4);
+        }
+
+        .btn-danger {
+            background: linear-gradient(135deg, #ff4444, #cc0000);
+            color: white;
+        }
+
+        .btn-danger:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(255, 68, 68, 0.4);
+        }
+
+        .btn-secondary {
+            background: linear-gradient(135deg, #666, #444);
+            color: white;
+        }
+
+        .btn-secondary:hover {
+            transform: translateY(-2px);
+        }
+
+        .info-panel {
+            margin-top: 20px;
+            padding: 15px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            font-size: 0.85rem;
+            color: #ddd;
+        }
+
+        .info-panel h3 {
+            color: #00d4ff;
+            margin-bottom: 10px;
+            font-size: 1rem;
+        }
+
+        .info-panel ul {
+            margin-left: 20px;
+            line-height: 1.6;
+        }
+
+        .device-selector {
+            margin-top: 15px;
+            padding: 10px;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 8px;
+        }
+
+        .device-selector label {
+            color: #00d4ff;
+            font-size: 0.9rem;
+            margin-right: 10px;
+        }
+
+        select {
+            background: #2a2a4a;
+            color: white;
+            border: 1px solid #00d4ff;
+            padding: 8px 12px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 0.9rem;
+        }
+
+        select:hover {
+            background: #3a3a5a;
+        }
+
+        .permission-prompt {
+            background: rgba(0, 0, 0, 0.95);
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+
+        .permission-prompt.hidden {
+            display: none;
+        }
+
+        .permission-card {
+            background: linear-gradient(135deg, #1a1a3a, #0a0a2a);
+            padding: 30px;
+            border-radius: 20px;
+            text-align: center;
+            max-width: 400px;
+            border: 1px solid #00d4ff;
+            box-shadow: 0 0 50px rgba(0, 212, 255, 0.2);
+        }
+
+        .permission-card h2 {
+            color: #00d4ff;
+            margin-bottom: 15px;
+        }
+
+        .permission-card p {
+            color: #ccc;
+            margin-bottom: 20px;
+            line-height: 1.5;
+        }
+
+        .permission-card button {
+            margin: 0 10px;
+        }
+
+        .fps-counter {
+            position: absolute;
+            bottom: 10px;
+            right: 10px;
+            background: rgba(0, 0, 0, 0.7);
+            padding: 4px 8px;
+            border-radius: 5px;
+            font-size: 0.7rem;
+            font-family: monospace;
+            color: #00ff00;
+            pointer-events: none;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        .recording-indicator {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            background: rgba(255, 0, 0, 0.8);
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.7rem;
+            color: white;
+            display: none;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .recording-indicator.active {
+            display: flex;
+            animation: pulse 1s infinite;
+        }
+
+        .recording-indicator::before {
+            content: '';
+            width: 8px;
+            height: 8px;
+            background: red;
+            border-radius: 50%;
+            display: inline-block;
+        }
+
+        .snapshot-preview {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            width: 150px;
+            height: 100px;
+            background: #000;
+            border-radius: 8px;
+            border: 2px solid #00d4ff;
+            overflow: hidden;
+            display: none;
+            z-index: 100;
+        }
+
+        .snapshot-preview.active {
+            display: block;
+        }
+
+        .snapshot-preview img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+    </style>
+</head>
+<body>
+    <div class="camera-container">
+        <div class="camera-header">
+            <h1>📷 CAMERA ACCESS MODULE</h1>
+            <p>Standalone Webcam Integration | Ready to import into your main project</p>
+        </div>
+
+        <div class="video-wrapper">
+            <video id="videoElement" autoplay playsinline></video>
+            <div class="overlay" id="cameraOverlay">
+                <div class="status-message" id="statusMessage">
+                    🔄 Requesting camera access...
+                </div>
+            </div>
+            <div class="fps-counter" id="fpsCounter">FPS: --</div>
+            <div class="recording-indicator" id="recordingIndicator">
+                RECORDING
+            </div>
+        </div>
+
+        <div class="controls">
+            <button id="startCameraBtn" class="btn-primary">
+                📹 START CAMERA
+            </button>
+            <button id="stopCameraBtn" class="btn-danger">
+                ⏹️ STOP CAMERA
+            </button>
+            <button id="snapshotBtn" class="btn-primary">
+                📸 TAKE SNAPSHOT
+            </button>
+            <button id="downloadSnapshotBtn" class="btn-secondary" style="display: none;">
+                💾 DOWNLOAD
+            </button>
+        </div>
+
+        <div class="device-selector">
+            <label>🎥 Camera Device:</label>
+            <select id="deviceSelect">
+                <option value="">Loading devices...</option>
+            </select>
+        </div>
+
+        <div class="info-panel">
+            <h3>ℹ️ Camera Information</h3>
+            <ul>
+                <li><strong>Status:</strong> <span id="cameraStatusText">Not started</span></li>
+                <li><strong>Resolution:</strong> <span id="resolutionText">-- x --</span></li>
+                <li><strong>Device:</strong> <span id="deviceNameText">--</span></li>
+                <li><strong>Permission:</strong> <span id="permissionText">Not requested</span></li>
+            </ul>
+        </div>
+    </div>
+
+    <div class="snapshot-preview" id="snapshotPreview">
+        <img id="snapshotImg" alt="Snapshot preview">
+    </div>
+
+    <div id="permissionPrompt" class="permission-prompt hidden">
+        <div class="permission-card">
+            <h2>🔒 Camera Permission Required</h2>
+            <p>This application needs access to your camera to display video feed. Your privacy is important - footage never leaves your device.</p>
+            <button id="allowPermissionBtn" class="btn-primary">✅ Allow Camera</button>
+            <button id="denyPermissionBtn" class="btn-secondary">❌ Deny</button>
+        </div>
+    </div>
+
+    <script>
+        // Camera Module - Standalone and Robust
+        class CameraManager {
+            constructor() {
+                this.stream = null;
+                this.videoElement = document.getElementById('videoElement');
+                this.deviceSelect = document.getElementById('deviceSelect');
+                this.statusMessage = document.getElementById('statusMessage');
+                this.cameraOverlay = document.getElementById('cameraOverlay');
+                this.cameraStatusText = document.getElementById('cameraStatusText');
+                this.resolutionText = document.getElementById('resolutionText');
+                this.deviceNameText = document.getElementById('deviceNameText');
+                this.permissionText = document.getElementById('permissionText');
+                this.startBtn = document.getElementById('startCameraBtn');
+                this.stopBtn = document.getElementById('stopCameraBtn');
+                this.snapshotBtn = document.getElementById('snapshotBtn');
+                this.downloadSnapshotBtn = document.getElementById('downloadSnapshotBtn');
+                this.snapshotPreview = document.getElementById('snapshotPreview');
+                this.snapshotImg = document.getElementById('snapshotImg');
+                this.fpsCounter = document.getElementById('fpsCounter');
+                this.recordingIndicator = document.getElementById('recordingIndicator');
+
+                this.devices = [];
+                this.currentDeviceId = null;
+                this.isStreaming = false;
+                this.fps = 0;
+                this.frameCount = 0;
+                this.lastFpsUpdate = 0;
+                this.currentSnapshot = null;
+
+                this.init();
+            }
+
+            init() {
+                this.bindEvents();
+                this.checkPermissionStatus();
+                this.loadAvailableDevices();
+            }
+
+            bindEvents() {
+                this.startBtn.addEventListener('click', () => this.startCamera());
+                this.stopBtn.addEventListener('click', () => this.stopCamera());
+                this.snapshotBtn.addEventListener('click', () => this.takeSnapshot());
+                this.downloadSnapshotBtn.addEventListener('click', () => this.downloadSnapshot());
+                this.deviceSelect.addEventListener('change', (e) => {
+                    if (e.target.value) {
+                        this.currentDeviceId = e.target.value;
+                        if (this.isStreaming) {
+                            this.restartCamera();
+                        }
+                    }
+                });
+
+                // Permission buttons
+                document.getElementById('allowPermissionBtn').addEventListener('click', () => {
+                    document.getElementById('permissionPrompt').classList.add('hidden');
+                    this.startCamera();
+                });
+                document.getElementById('denyPermissionBtn').addEventListener('click', () => {
+                    document.getElementById('permissionPrompt').classList.add('hidden');
+                    this.updateStatus('Camera permission denied', 'error');
+                });
+            }
+
+            async checkPermissionStatus() {
+                try {
+                    const permissionStatus = await navigator.permissions.query({ name: 'camera' });
+                    if (permissionStatus.state === 'granted') {
+                        this.permissionText.textContent = 'Granted ✅';
+                        this.permissionText.style.color = '#44ff44';
+                    } else if (permissionStatus.state === 'denied') {
+                        this.permissionText.textContent = 'Denied ❌';
+                        this.permissionText.style.color = '#ff4444';
+                    } else {
+                        this.permissionText.textContent = 'Pending ⏳';
+                        this.permissionText.style.color = '#ffaa44';
+                    }
+
+                    permissionStatus.addEventListener('change', () => {
+                        this.checkPermissionStatus();
+                    });
+                } catch (e) {
+                    console.warn('Permissions API not fully supported');
+                }
+            }
+
+            async loadAvailableDevices() {
+                try {
+                    // First get temporary access to list devices
+                    const tempStream = await navigator.mediaDevices.getUserMedia({ video: true });
+                    tempStream.getTracks().forEach(track => track.stop());
+
+                    const devices = await navigator.mediaDevices.enumerateDevices();
+                    this.devices = devices.filter(device => device.kind === 'videoinput');
+
+                    this.deviceSelect.innerHTML = '';
+                    if (this.devices.length === 0) {
+                        this.deviceSelect.innerHTML = '<option value="">No cameras found</option>';
+                        return;
+                    }
+
+                    this.devices.forEach((device, index) => {
+                        const option = document.createElement('option');
+                        option.value = device.deviceId;
+                        option.textContent = device.label || `Camera ${index + 1}`;
+                        if (index === 0 && !this.currentDeviceId) {
+                            option.selected = true;
+                            this.currentDeviceId = device.deviceId;
+                        }
+                        this.deviceSelect.appendChild(option);
+                    });
+
+                    if (this.devices.length > 0 && !this.currentDeviceId) {
+                        this.currentDeviceId = this.devices[0].deviceId;
+                    }
+                } catch (err) {
+                    console.error('Error loading devices:', err);
+                    this.deviceSelect.innerHTML = '<option value="">Unable to list cameras</option>';
+                }
+            }
+
+            async startCamera() {
+                if (this.isStreaming) {
+                    this.updateStatus('Camera already running', 'info');
+                    return;
+                }
+
+                this.updateStatus('Starting camera...', 'info');
+                this.cameraOverlay.classList.remove('hidden');
+
+                const constraints = {
+                    video: {
+                        deviceId: this.currentDeviceId ? { exact: this.currentDeviceId } : undefined,
+                        width: { ideal: 1280 },
+                        height: { ideal: 720 },
+                        frameRate: { ideal: 30 }
+                    }
+                };
+
+                try {
+                    this.stream = await navigator.mediaDevices.getUserMedia(constraints);
+                    this.videoElement.srcObject = this.stream;
+                    this.isStreaming = true;
+
+                    // Wait for video metadata to load
+                    await new Promise((resolve) => {
+                        this.videoElement.onloadedmetadata = () => {
+                            resolve();
+                        };
+                    });
+
+                    this.cameraOverlay.classList.add('hidden');
+                    this.updateStatus('Camera active', 'success');
+                    this.cameraStatusText.textContent = 'Running ✅';
+
+                    const track = this.stream.getVideoTracks()[0];
+                    const settings = track.getSettings();
+                    this.resolutionText.textContent = `${settings.width || '--'} x ${settings.height || '--'}`;
+                    this.deviceNameText.textContent = track.label || 'Unknown Device';
+
+                    this.startFpsCounter();
+
+                } catch (err) {
+                    console.error('Camera error:', err);
+                    this.updateStatus(`Camera error: ${err.message}`, 'error');
+                    this.cameraStatusText.textContent = 'Failed ❌';
+                    this.cameraOverlay.classList.remove('hidden');
+
+                    if (err.name === 'NotAllowedError') {
+                        document.getElementById('permissionPrompt').classList.remove('hidden');
+                    }
+                }
+            }
+
+            async stopCamera() {
+                if (this.stream) {
+                    this.stream.getTracks().forEach(track => track.stop());
+                    this.stream = null;
+                    this.videoElement.srcObject = null;
+                    this.isStreaming = false;
+                    this.updateStatus('Camera stopped', 'info');
+                    this.cameraStatusText.textContent = 'Stopped ⏹️';
+                    this.resolutionText.textContent = '-- x --';
+                    this.deviceNameText.textContent = '--';
+                    this.fpsCounter.textContent = 'FPS: --';
+                }
+            }
+
+            async restartCamera() {
+                await this.stopCamera();
+                await this.startCamera();
+            }
+
+            takeSnapshot() {
+                if (!this.isStreaming || !this.videoElement.videoWidth) {
+                    this.updateStatus('Camera not active, cannot take snapshot', 'error');
+                    return;
+                }
+
+                const canvas = document.createElement('canvas');
+                canvas.width = this.videoElement.videoWidth;
+                canvas.height = this.videoElement.videoHeight;
+                const ctx = canvas.getContext('2d');
+
+                // Draw video frame (accounting for mirror)
+                ctx.translate(canvas.width, 0);
+                ctx.scale(-1, 1);
+                ctx.drawImage(this.videoElement, 0, 0, canvas.width, canvas.height);
+                ctx.setTransform(1, 0, 0, 1, 0, 0);
+
+                this.currentSnapshot = canvas.toDataURL('image/png');
+                this.snapshotImg.src = this.currentSnapshot;
+                this.snapshotPreview.classList.add('active');
+                this.downloadSnapshotBtn.style.display = 'inline-flex';
+
+                this.updateStatus('Snapshot captured!', 'success');
+
+                // Auto-hide preview after 5 seconds
+                setTimeout(() => {
+                    if (this.snapshotPreview.classList.contains('active')) {
+                        this.snapshotPreview.classList.remove('active');
+                    }
+                }, 5000);
+            }
+
+            downloadSnapshot() {
+                if (!this.currentSnapshot) {
+                    this.updateStatus('No snapshot to download', 'error');
+                    return;
+                }
+
+                const link = document.createElement('a');
+                link.download = `camera-snapshot-${new Date().toISOString().slice(0, 19)}.png`;
+                link.href = this.currentSnapshot;
+                link.click();
+                this.updateStatus('Snapshot downloaded', 'success');
+            }
+
+            startFpsCounter() {
+                this.frameCount = 0;
+                this.lastFpsUpdate = performance.now();
+
+                const updateFps = () => {
+                    if (!this.isStreaming) return;
+
+                    this.frameCount++;
+                    const now = performance.now();
+                    const delta = now - this.lastFpsUpdate;
+
+                    if (delta >= 1000) {
+                        this.fps = Math.round((this.frameCount * 1000) / delta);
+                        this.fpsCounter.textContent = `FPS: ${this.fps}`;
+                        this.frameCount = 0;
+                        this.lastFpsUpdate = now;
+                    }
+
+                    requestAnimationFrame(updateFps);
+                };
+
+                requestAnimationFrame(updateFps);
+            }
+
+            updateStatus(message, type = 'info') {
+                const statusDiv = this.statusMessage;
+                statusDiv.textContent = message;
+                statusDiv.className = 'status-message';
+                if (type === 'success') {
+                    statusDiv.classList.add('success');
+                } else if (type === 'info') {
+                    statusDiv.classList.add('info');
+                }
+
+                // Auto-hide overlay after 2 seconds for success/info
+                if (type !== 'error') {
+                    setTimeout(() => {
+                        if (this.isStreaming && this.cameraOverlay.classList.contains('hidden') === false) {
+                            this.cameraOverlay.classList.add('hidden');
+                        }
+                    }, 2000);
+                }
+            }
+
+            // Public API for integration
+            getVideoElement() {
+                return this.videoElement;
+            }
+
+            getStream() {
+                return this.stream;
+            }
+
+            isCameraActive() {
+                return this.isStreaming;
+            }
+
+            takeSnapshotBlob() {
+                return new Promise((resolve, reject) => {
+                    if (!this.isStreaming) {
+                        reject('Camera not active');
+                        return;
+                    }
+
+                    const canvas = document.createElement('canvas');
+                    canvas.width = this.videoElement.videoWidth;
+                    canvas.height = this.videoElement.videoHeight;
+                    const ctx = canvas.getContext('2d');
+                    ctx.translate(canvas.width, 0);
+                    ctx.scale(-1, 1);
+                    ctx.drawImage(this.videoElement, 0, 0, canvas.width, canvas.height);
+                    ctx.setTransform(1, 0, 0, 1, 0, 0);
+
+                    canvas.toBlob((blob) => {
+                        resolve(blob);
+                    }, 'image/png');
+                });
+            }
+        }
+
+        // Initialize the camera manager
+        const cameraManager = new CameraManager();
+
+        // Export for use in other modules (if using modules)
+        window.CameraManager = CameraManager;
+        window.cameraInstance = cameraManager;
+
+        console.log('Camera module loaded and ready');
+        console.log('To integrate with your main project, use:');
+        console.log('  - cameraInstance.isCameraActive()');
+        console.log('  - cameraInstance.takeSnapshotBlob()');
+        console.log('  - cameraInstance.getVideoElement()');
+    </script>
+</body>
+</html>
