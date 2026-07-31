@@ -131,7 +131,7 @@ video-entity-prediction-rag
 
 ### Video Upload
 
-(Add Screenshot Here)
+[(Add Screenshot Here)](https://github.com/user-attachments/assets/d30f8a15-2d6d-4572-8972-2c72cd46c7f7)
 
 ### Entity Prediction
 
