@@ -137,7 +137,7 @@ video-entity-prediction-rag
 
 ### Entity Prediction
 
-(Add Screenshot Here)
+<img width="1530" height="587" alt="Image" src="https://github.com/user-attachments/assets/3a7c1f8f-5cba-4b67-803a-9cc9aa7da4e0" />
 
 ### AI Avatar Interaction
 
