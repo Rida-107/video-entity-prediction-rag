@@ -129,6 +129,7 @@ video-entity-prediction-rag
 
 <img width="931" height="527" alt="Image" src="https://github.com/user-attachments/assets/8126b7a4-67a0-454a-8d6f-27fd325a4ddd" />
 <img width="1891" height="1040" alt="Image" src="https://github.com/user-attachments/assets/63a6b5da-ca93-446e-aaee-f37c997795a5" />
+<img width="1917" height="863" alt="Image" src="https://github.com/user-attachments/assets/b67f6935-b921-49f5-95f5-9b8d2dfe92ae" />
 
 ### Video Upload
 
