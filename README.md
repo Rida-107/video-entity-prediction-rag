@@ -127,11 +127,11 @@ video-entity-prediction-rag
 
 ### Home Page
 
-(Add Screenshot Here)
+<img width="931" height="527" alt="Image" src="https://github.com/user-attachments/assets/8126b7a4-67a0-454a-8d6f-27fd325a4ddd" />
 
 ### Video Upload
 
-[(Add Screenshot Here)](https://github.com/user-attachments/assets/d30f8a15-2d6d-4572-8972-2c72cd46c7f7)
+(https://github.com/user-attachments/assets/d30f8a15-2d6d-4572-8972-2c72cd46c7f7)
 
 ### Entity Prediction
 
